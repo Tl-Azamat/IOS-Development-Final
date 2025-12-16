@@ -174,7 +174,12 @@ class CreateViewController: UIViewController {
         
         print("✅ PinModel created: \(createdPin.title)")
         
-        // Сохранение пина
+        // Сохранение пина в Firestore
+        if let userId = FirebaseAuthManager.shared.currentUser?.uid {
+            FirestoreManager.shared.saveCreatedPin(createdPin, userId: userId)
+        }
+        
+        // Также сохраняем локально для быстрого доступа
         StorageManager.shared.saveCreatedPin(createdPin)
         
         // Уведомление о создании

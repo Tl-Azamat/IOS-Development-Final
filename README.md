@@ -4,12 +4,18 @@
 
 ## 📱 Основные возможности
 
-### 1. TabBar Navigation (5 вкладок)
+### 1. Authentication (Firebase)
+- **Login** - Вход в систему
+- **Sign Up** - Регистрация нового пользователя
+- **Log Out** - Выход из системы
+- Автоматическая проверка авторизации при запуске
+
+### 2. TabBar Navigation (5 вкладок)
 - **Home** - Лента пинов с Waterfall Layout
 - **Search** - Поиск пинов и категории
 - **Create** - Создание новых пинов
 - **Notifications** - Уведомления пользователя
-- **Profile** - Профиль с настройками
+- **Profile** - Профиль с настройками и выходом
 
 ### 2. UI Components (100% покрытие)
 - ✅ `UILabel` - Названия пинов, username, описания
@@ -107,8 +113,12 @@ PinterestFinal/
 2. **Установите Kingfisher** (см. `KINGFISHER_SETUP.md`):
    - File → Add Package Dependencies
    - URL: `https://github.com/onevcat/Kingfisher.git`
-3. Выберите симулятор или устройство
-4. Нажмите Run (⌘R)
+3. **Установите Firebase** (см. `FIREBASE_SETUP.md`):
+   - Создайте проект в Firebase Console
+   - Добавьте `GoogleService-Info.plist` в проект
+   - Установите Firebase SDK через SPM
+4. Выберите симулятор или устройство
+5. Нажмите Run (⌘R)
 
 ## 🔧 Настройка Unsplash API (опционально)
 
@@ -128,6 +138,8 @@ PinterestFinal/
 - **UICollectionView** - Collection Views
 - **XCTest** - Unit Testing
 - **Kingfisher** - Загрузка и кэширование изображений
+- **Firebase Authentication** - Авторизация пользователей
+- **Firebase Firestore** - База данных для хранения пинов пользователей
 
 ## ✨ Особенности реализации
 

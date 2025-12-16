@@ -176,11 +176,20 @@ extension SearchViewController: UICollectionViewDataSource {
         
         cell.onSaveTapped = { [weak self] pinId in
             guard let self = self else { return }
+            guard let userId = FirebaseAuthManager.shared.currentUser?.uid else {
+                print("User not authenticated")
+                return
+            }
+            
             let isCurrentlySaved = StorageManager.shared.isPinSaved(pinId)
             if isCurrentlySaved {
+                // Удаляем из Firestore и UserDefaults
                 StorageManager.shared.removePin(pinId)
+                FirestoreManager.shared.removeSavedPin(pinId, userId: userId)
             } else {
+                // Сохраняем в Firestore и UserDefaults
                 StorageManager.shared.savePin(pinId)
+                FirestoreManager.shared.savePin(pinId, userId: userId, pin: pin)
             }
             self.collectionView.reloadItems(at: [indexPath])
         }

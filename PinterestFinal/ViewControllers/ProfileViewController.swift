@@ -35,6 +35,15 @@ class ProfileViewController: UIViewController {
         return sc
     }()
     
+    private let logoutButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setTitle("Log Out", for: .normal)
+        button.setTitleColor(.systemRed, for: .normal)
+        button.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .medium)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }()
+    
     private var collectionView: UICollectionView!
     private let layout = WaterfallLayout()
     
@@ -74,10 +83,17 @@ class ProfileViewController: UIViewController {
         view.addSubview(profileImageView)
         view.addSubview(usernameLabel)
         view.addSubview(segmentedControl)
+        view.addSubview(logoutButton)
         
         segmentedControl.addTarget(self, action: #selector(segmentedControlChanged), for: .valueChanged)
+        logoutButton.addTarget(self, action: #selector(logoutButtonTapped), for: .touchUpInside)
         
-        usernameLabel.text = StorageManager.shared.getUsername()
+        // Устанавливаем username из Firebase или UserDefaults
+        if let firebaseUser = FirebaseAuthManager.shared.currentUser {
+            usernameLabel.text = firebaseUser.displayName ?? firebaseUser.email ?? "User"
+        } else {
+            usernameLabel.text = StorageManager.shared.getUsername()
+        }
         
         NSLayoutConstraint.activate([
             profileImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 20),
@@ -90,7 +106,10 @@ class ProfileViewController: UIViewController {
             
             segmentedControl.topAnchor.constraint(equalTo: usernameLabel.bottomAnchor, constant: 24),
             segmentedControl.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            segmentedControl.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
+            segmentedControl.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            
+            logoutButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            logoutButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
         ])
     }
     
@@ -116,36 +135,52 @@ class ProfileViewController: UIViewController {
     }
     
     private func loadSavedPins() {
-        // Загружаем созданные пины пользователя (локально, сразу)
-        createdPins = StorageManager.shared.getCreatedPins()
-        collectionView.reloadData()
+        guard let userId = FirebaseAuthManager.shared.currentUser?.uid else {
+            print("User not authenticated")
+            return
+        }
         
-        // Загружаем сохраненные пины (из API)
-        let savedPinIds = StorageManager.shared.getSavedPins()
-        if !savedPinIds.isEmpty {
-            // Загружаем все пины и фильтруем по сохраненным ID
-            NetworkManager.shared.fetchPins(page: 1, perPage: 100) { [weak self] result in
-                guard let self = self else { return }
-                DispatchQueue.main.async {
-                    switch result {
-                    case .success(let pins):
-                        // Фильтруем только те пины, которые сохранены пользователем
-                        self.savedPins = pins.filter { savedPinIds.contains($0.id) }
-                        // Обновляем только если сейчас выбран сегмент "Saved"
-                        if self.segmentedControl.selectedSegmentIndex == 1 {
-                            self.collectionView.reloadData()
-                        }
-                    case .failure(let error):
-                        print("Error loading saved pins: \(error)")
-                        self.savedPins = []
-                        if self.segmentedControl.selectedSegmentIndex == 1 {
-                            self.collectionView.reloadData()
-                        }
+        // Загружаем созданные пины из Firestore
+        FirestoreManager.shared.getCreatedPins(userId: userId) { [weak self] result in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let pins):
+                    self.createdPins = pins
+                    // Обновляем только если сейчас выбран сегмент "Created"
+                    if self.segmentedControl.selectedSegmentIndex == 0 {
+                        self.collectionView.reloadData()
+                    }
+                case .failure(let error):
+                    print("Error loading created pins: \(error)")
+                    // Fallback на локальные данные
+                    self.createdPins = StorageManager.shared.getCreatedPins()
+                    if self.segmentedControl.selectedSegmentIndex == 0 {
+                        self.collectionView.reloadData()
                     }
                 }
             }
-        } else {
-            savedPins = []
+        }
+        
+        // Загружаем сохраненные пины из Firestore
+        FirestoreManager.shared.getSavedPins(userId: userId) { [weak self] result in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let pins):
+                    self.savedPins = pins
+                    // Обновляем только если сейчас выбран сегмент "Saved"
+                    if self.segmentedControl.selectedSegmentIndex == 1 {
+                        self.collectionView.reloadData()
+                    }
+                case .failure(let error):
+                    print("Error loading saved pins: \(error)")
+                    self.savedPins = []
+                    if self.segmentedControl.selectedSegmentIndex == 1 {
+                        self.collectionView.reloadData()
+                    }
+                }
+            }
         }
     }
     
@@ -158,6 +193,37 @@ class ProfileViewController: UIViewController {
     @objc private func segmentedControlChanged() {
         // Переключение между Created и Saved
         collectionView.reloadData()
+    }
+    
+    @objc private func logoutButtonTapped() {
+        let alert = UIAlertController(title: "Log Out", message: "Are you sure you want to log out?", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Log Out", style: .destructive) { [weak self] _ in
+            do {
+                try FirebaseAuthManager.shared.signOut()
+                self?.showLoginScreen()
+            } catch {
+                self?.showAlert(message: error.localizedDescription)
+            }
+        })
+        present(alert, animated: true)
+    }
+    
+    private func showLoginScreen() {
+        let loginVC = LoginViewController()
+        let navController = UINavigationController(rootViewController: loginVC)
+        
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first {
+            window.rootViewController = navController
+            UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve, animations: nil)
+        }
+    }
+    
+    private func showAlert(message: String, title: String = "Error") {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 }
 

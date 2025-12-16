@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		1B9952002EF1ADB300004A4A /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9951FF2EF1ADB300004A4A /* Kingfisher */; };
+		1B9952102EF1BEC200004A4A /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 1B99520F2EF1BEC200004A4A /* FirebaseAuth */; };
+		1B9952122EF1BEC200004A4A /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9952112EF1BEC200004A4A /* FirebaseCore */; };
+		1B9952142EF1BEC200004A4A /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9952132EF1BEC200004A4A /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +73,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				1B9952002EF1ADB300004A4A /* Kingfisher in Frameworks */,
+				1B9952142EF1BEC200004A4A /* FirebaseFirestore in Frameworks */,
+				1B9952122EF1BEC200004A4A /* FirebaseCore in Frameworks */,
+				1B9952102EF1BEC200004A4A /* FirebaseAuth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +137,9 @@
 			name = PinterestFinal;
 			packageProductDependencies = (
 				1B9951FF2EF1ADB300004A4A /* Kingfisher */,
+				1B99520F2EF1BEC200004A4A /* FirebaseAuth */,
+				1B9952112EF1BEC200004A4A /* FirebaseCore */,
+				1B9952132EF1BEC200004A4A /* FirebaseFirestore */,
 			);
 			productName = PinterestFinal;
 			productReference = 1B9951A62EF1916B00004A4A /* PinterestFinal.app */;
@@ -216,6 +225,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				1B9951FE2EF1ADB300004A4A /* XCRemoteSwiftPackageReference "Kingfisher" */,
+				1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1B9951A72EF1916B00004A4A /* Products */;
@@ -582,6 +592,14 @@
 				minimumVersion = 8.6.2;
 			};
 		};
+		1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.7.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -589,6 +607,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1B9951FE2EF1ADB300004A4A /* XCRemoteSwiftPackageReference "Kingfisher" */;
 			productName = Kingfisher;
+		};
+		1B99520F2EF1BEC200004A4A /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		1B9952112EF1BEC200004A4A /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		1B9952132EF1BEC200004A4A /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
