@@ -1,0 +1,189 @@
+//
+//  HomeViewController.swift
+//  PinterestFinal
+//
+//  Created by Азамат Тлетай on 16.12.2025.
+//
+
+import UIKit
+
+class HomeViewController: UIViewController {
+    
+    // MARK: - UI Components
+    private var collectionView: UICollectionView!
+    private let refreshControl = UIRefreshControl()
+    private let activityIndicator = UIActivityIndicatorView(style: .large)
+    
+    // MARK: - Properties
+    private var pins: [PinModel] = []
+    private var currentPage = 1
+    private var isLoading = false
+    private let layout = WaterfallLayout()
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setupUI()
+        setupCollectionView()
+        loadPins()
+    }
+    
+    private func setupUI() {
+        view.backgroundColor = .systemBackground
+        title = "Home"
+        
+        // Navigation bar
+        navigationController?.navigationBar.prefersLargeTitles = true
+        
+        // Activity Indicator
+        activityIndicator.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(activityIndicator)
+        NSLayoutConstraint.activate([
+            activityIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            activityIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
+    }
+    
+    private func setupCollectionView() {
+        layout.delegate = self
+        layout.numberOfColumns = 2
+        layout.cellPadding = 6
+        
+        collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
+        collectionView.backgroundColor = .systemBackground
+        collectionView.delegate = self
+        collectionView.dataSource = self
+        collectionView.register(PinCollectionViewCell.self, forCellWithReuseIdentifier: "PinCell")
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        collectionView.alpha = 0 // Начальная прозрачность для fade-in
+        
+        // Pull to Refresh
+        refreshControl.addTarget(self, action: #selector(refreshPins), for: .valueChanged)
+        collectionView.refreshControl = refreshControl
+        
+        view.addSubview(collectionView)
+        NSLayoutConstraint.activate([
+            collectionView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+    
+    private func loadPins(page: Int = 1, append: Bool = false) {
+        guard !isLoading else { return }
+        isLoading = true
+        
+        if !append {
+            activityIndicator.startAnimating()
+        }
+        
+        NetworkManager.shared.fetchPins(page: page, perPage: 30) { [weak self] result in
+            guard let self = self else { return }
+            
+            DispatchQueue.main.async {
+                self.isLoading = false
+                self.activityIndicator.stopAnimating()
+                self.refreshControl.endRefreshing()
+                
+                switch result {
+                case .success(let newPins):
+                    if append {
+                        self.pins.append(contentsOf: newPins)
+                    } else {
+                        self.pins = newPins
+                    }
+                    self.collectionView.reloadData()
+                    
+                    // Fade-in анимация
+                    UIView.animate(withDuration: 0.3) {
+                        self.collectionView.alpha = 1.0
+                    }
+                    
+                case .failure(let error):
+                    print("Error loading pins: \(error)")
+                }
+            }
+        }
+    }
+    
+    @objc private func refreshPins() {
+        currentPage = 1
+        loadPins(page: currentPage, append: false)
+    }
+}
+
+// MARK: - UICollectionViewDataSource
+extension HomeViewController: UICollectionViewDataSource {
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        return pins.count
+    }
+    
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PinCell", for: indexPath) as! PinCollectionViewCell
+        let pin = pins[indexPath.item]
+        let isSaved = StorageManager.shared.isPinSaved(pin.id)
+        
+        cell.configure(with: pin, isSaved: isSaved)
+        
+        cell.onSaveTapped = { [weak self] pinId in
+            guard let self = self else { return }
+            let isCurrentlySaved = StorageManager.shared.isPinSaved(pinId)
+            if isCurrentlySaved {
+                StorageManager.shared.removePin(pinId)
+            } else {
+                StorageManager.shared.savePin(pinId)
+            }
+            self.collectionView.reloadItems(at: [indexPath])
+        }
+        
+        cell.onShareTapped = { [weak self] pinId in
+            guard let self = self else { return }
+            self.sharePin(pinId: pinId)
+        }
+        
+        return cell
+    }
+}
+
+// MARK: - UICollectionViewDelegate
+extension HomeViewController: UICollectionViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let offsetY = scrollView.contentOffset.y
+        let contentHeight = scrollView.contentSize.height
+        let height = scrollView.frame.size.height
+        
+        // Pagination
+        if offsetY > contentHeight - height * 2 && !isLoading {
+            currentPage += 1
+            loadPins(page: currentPage, append: true)
+        }
+    }
+    
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        let pin = pins[indexPath.item]
+        showPinDetail(pin: pin)
+    }
+    
+    private func sharePin(pinId: String) {
+        guard let pin = pins.first(where: { $0.id == pinId }) else { return }
+        let activityVC = UIActivityViewController(activityItems: [pin.title, pin.imageURL], applicationActivities: nil)
+        present(activityVC, animated: true)
+    }
+    
+    private func showPinDetail(pin: PinModel) {
+        let detailVC = PinDetailViewController()
+        detailVC.pin = pin
+        navigationController?.pushViewController(detailVC, animated: true)
+    }
+}
+
+// MARK: - WaterfallLayoutDelegate
+extension HomeViewController: WaterfallLayoutDelegate {
+    func collectionView(_ collectionView: UICollectionView, heightForItemAt indexPath: IndexPath) -> CGFloat {
+        let pin = pins[indexPath.item]
+        let width = (collectionView.bounds.width - 18) / 2 // 2 columns with padding
+        let aspectRatio = CGFloat(pin.height) / CGFloat(pin.width)
+        return width * aspectRatio + 80 // +80 for title and buttons
+    }
+}
+
