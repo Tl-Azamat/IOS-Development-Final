@@ -1,6 +1,20 @@
 # Инструкция по настройке проекта
 
-## Шаги для добавления файлов в Xcode
+## 1. Установка Kingfisher (ОБЯЗАТЕЛЬНО)
+
+Перед добавлением файлов установите Kingfisher:
+
+1. Откройте проект в Xcode
+2. **File** → **Add Package Dependencies...**
+3. Вставьте URL: `https://github.com/onevcat/Kingfisher.git`
+4. Нажмите **"Add Package"**
+5. Выберите версию: **"Up to Next Major Version"** с версией `7.0.0` или выше
+6. Убедитесь, что `Kingfisher` добавлен в Target `PinterestFinal`
+7. Нажмите **"Add Package"**
+
+Подробная инструкция: см. `KINGFISHER_SETUP.md`
+
+## 2. Шаги для добавления файлов в Xcode
 
 После открытия проекта в Xcode необходимо добавить все созданные файлы:
 

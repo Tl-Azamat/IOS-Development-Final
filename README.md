@@ -45,8 +45,8 @@ UITabBarController
 ### 6. Networking
 - `URLSession` для загрузки данных
 - Поддержка Unsplash API
-- Mock данные для демонстрации
 - Error handling
+- **Kingfisher** для быстрой загрузки и кэширования изображений
 
 ### 7. Local Data Storage
 - `UserDefaults` для сохранения:
@@ -104,8 +104,11 @@ PinterestFinal/
 ## 🚀 Запуск проекта
 
 1. Откройте `PinterestFinal.xcodeproj` в Xcode
-2. Выберите симулятор или устройство
-3. Нажмите Run (⌘R)
+2. **Установите Kingfisher** (см. `KINGFISHER_SETUP.md`):
+   - File → Add Package Dependencies
+   - URL: `https://github.com/onevcat/Kingfisher.git`
+3. Выберите симулятор или устройство
+4. Нажмите Run (⌘R)
 
 ## 🔧 Настройка Unsplash API (опционально)
 
@@ -124,14 +127,15 @@ PinterestFinal/
 - **Auto Layout** - Layout System
 - **UICollectionView** - Collection Views
 - **XCTest** - Unit Testing
+- **Kingfisher** - Загрузка и кэширование изображений
 
 ## ✨ Особенности реализации
 
 ### Waterfall Layout
 Кастомный layout для создания Pinterest-стиля с разными высотами изображений.
 
-### Mock Data
-Приложение работает с mock данными по умолчанию, что позволяет тестировать без API ключа.
+### Kingfisher
+Используется для быстрой загрузки и кэширования изображений. Автоматически кэширует изображения на диске, что значительно ускоряет работу приложения.
 
 ### Сохранение пинов
 Пины сохраняются локально через UserDefaults и отображаются в профиле.

@@ -131,7 +131,7 @@ class CreateViewController: UIViewController {
             return
         }
         
-        guard imageView.image != nil else {
+        guard let image = imageView.image else {
             showAlert(message: "Please select an image")
             return
         }
@@ -145,17 +145,59 @@ class CreateViewController: UIViewController {
             }
         }
         
-        showAlert(message: "Pin created successfully!", title: "Success")
+        // Сохранение изображения
+        let pinId = "created_\(UUID().uuidString)"
+        guard let imagePath = ImageManager.shared.saveImage(image, withName: pinId) else {
+            print("❌ Failed to save image")
+            showAlert(message: "Failed to save image")
+            return
+        }
         
-        // Очистка формы
-        imageView.image = nil
-        titleTextField.text = ""
-        descriptionTextView.text = ""
+        print("✅ Image saved at: \(imagePath)")
+        
+        // Создание PinModel
+        let description = descriptionTextView.text.isEmpty ? nil : descriptionTextView.text
+        let username = StorageManager.shared.getUsername()
+        let width = Int(image.size.width)
+        let height = Int(image.size.height)
+        
+        let createdPin = PinModel(
+            id: pinId,
+            imageURL: imagePath, // Локальный путь к изображению
+            title: title,
+            description: description,
+            author: username,
+            width: width,
+            height: height,
+            likes: 0
+        )
+        
+        print("✅ PinModel created: \(createdPin.title)")
+        
+        // Сохранение пина
+        StorageManager.shared.saveCreatedPin(createdPin)
+        
+        // Уведомление о создании
+        NotificationCenter.default.post(name: NSNotification.Name("PinCreated"), object: nil)
+        
+        showAlert(message: "Pin created successfully!", title: "Success") { [weak self] in
+            // Очистка формы
+            self?.imageView.image = nil
+            self?.titleTextField.text = ""
+            self?.descriptionTextView.text = ""
+            
+            // Переход на вкладку Profile
+            if let tabBarController = self?.tabBarController {
+                tabBarController.selectedIndex = 4 // Profile tab
+            }
+        }
     }
     
-    private func showAlert(message: String, title: String = "Error") {
+    private func showAlert(message: String, title: String = "Error", completion: (() -> Void)? = nil) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in
+            completion?()
+        })
         present(alert, animated: true)
     }
 }

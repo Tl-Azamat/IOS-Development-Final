@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		1B9952002EF1ADB300004A4A /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9951FF2EF1ADB300004A4A /* Kingfisher */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		1B9951BD2EF1916D00004A4A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -65,6 +69,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1B9952002EF1ADB300004A4A /* Kingfisher in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -125,6 +130,7 @@
 			);
 			name = PinterestFinal;
 			packageProductDependencies = (
+				1B9951FF2EF1ADB300004A4A /* Kingfisher */,
 			);
 			productName = PinterestFinal;
 			productReference = 1B9951A62EF1916B00004A4A /* PinterestFinal.app */;
@@ -208,6 +214,9 @@
 			);
 			mainGroup = 1B99519D2EF1916B00004A4A;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1B9951FE2EF1ADB300004A4A /* XCRemoteSwiftPackageReference "Kingfisher" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1B9951A72EF1916B00004A4A /* Products */;
 			projectDirPath = "";
@@ -563,6 +572,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1B9951FE2EF1ADB300004A4A /* XCRemoteSwiftPackageReference "Kingfisher" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/onevcat/Kingfisher.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.6.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1B9951FF2EF1ADB300004A4A /* Kingfisher */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B9951FE2EF1ADB300004A4A /* XCRemoteSwiftPackageReference "Kingfisher" */;
+			productName = Kingfisher;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1B99519E2EF1916B00004A4A /* Project object */;
 }

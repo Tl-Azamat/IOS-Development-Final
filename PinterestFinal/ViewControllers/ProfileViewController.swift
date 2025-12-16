@@ -10,18 +10,6 @@ import UIKit
 class ProfileViewController: UIViewController {
     
     // MARK: - UI Components
-    private let scrollView: UIScrollView = {
-        let sv = UIScrollView()
-        sv.translatesAutoresizingMaskIntoConstraints = false
-        return sv
-    }()
-    
-    private let contentView: UIView = {
-        let view = UIView()
-        view.translatesAutoresizingMaskIntoConstraints = false
-        return view
-    }()
-    
     private let profileImageView: UIImageView = {
         let iv = UIImageView()
         iv.contentMode = .scaleAspectFill
@@ -40,57 +28,41 @@ class ProfileViewController: UIViewController {
     }()
     
     private let segmentedControl: UISegmentedControl = {
-        let items = ["Boards", "Pins"]
+        let items = ["Created", "Saved"]
         let sc = UISegmentedControl(items: items)
         sc.selectedSegmentIndex = 0
         sc.translatesAutoresizingMaskIntoConstraints = false
         return sc
     }()
     
-    private let privateAccountSwitch: UISwitch = {
-        let sw = UISwitch()
-        sw.translatesAutoresizingMaskIntoConstraints = false
-        return sw
-    }()
-    
-    private let privateAccountLabel: UILabel = {
-        let label = UILabel()
-        label.text = "Private Account"
-        label.font = UIFont.systemFont(ofSize: 16)
-        label.translatesAutoresizingMaskIntoConstraints = false
-        return label
-    }()
-    
-    private let contentSizeSlider: UISlider = {
-        let slider = UISlider()
-        slider.minimumValue = 0.5
-        slider.maximumValue = 2.0
-        slider.value = 1.0
-        slider.translatesAutoresizingMaskIntoConstraints = false
-        return slider
-    }()
-    
-    private let contentSizeLabel: UILabel = {
-        let label = UILabel()
-        label.text = "Content Size"
-        label.font = UIFont.systemFont(ofSize: 16)
-        label.translatesAutoresizingMaskIntoConstraints = false
-        return label
-    }()
-    
     private var collectionView: UICollectionView!
     private let layout = WaterfallLayout()
     
     // MARK: - Properties
+    private var createdPins: [PinModel] = []
     private var savedPins: [PinModel] = []
-    private var boards: [String] = ["My Board 1", "My Board 2", "Travel", "Food"]
     
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUI()
         setupCollectionView()
         loadSavedPins()
-        configureSettings()
+        
+        // Подписка на уведомление о создании пина
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(pinCreated),
+            name: NSNotification.Name("PinCreated"),
+            object: nil
+        )
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    @objc private func pinCreated() {
+        loadSavedPins()
     }
     
     private func setupUI() {
@@ -99,61 +71,26 @@ class ProfileViewController: UIViewController {
         
         navigationController?.navigationBar.prefersLargeTitles = true
         
-        view.addSubview(scrollView)
-        scrollView.addSubview(contentView)
-        
-        contentView.addSubview(profileImageView)
-        contentView.addSubview(usernameLabel)
-        contentView.addSubview(segmentedControl)
-        contentView.addSubview(privateAccountLabel)
-        contentView.addSubview(privateAccountSwitch)
-        contentView.addSubview(contentSizeLabel)
-        contentView.addSubview(contentSizeSlider)
+        view.addSubview(profileImageView)
+        view.addSubview(usernameLabel)
+        view.addSubview(segmentedControl)
         
         segmentedControl.addTarget(self, action: #selector(segmentedControlChanged), for: .valueChanged)
-        privateAccountSwitch.addTarget(self, action: #selector(privateAccountToggled), for: .valueChanged)
-        contentSizeSlider.addTarget(self, action: #selector(contentSizeChanged), for: .valueChanged)
         
         usernameLabel.text = StorageManager.shared.getUsername()
-        privateAccountSwitch.isOn = StorageManager.shared.isPrivateAccount()
         
         NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            
-            contentView.topAnchor.constraint(equalTo: scrollView.topAnchor),
-            contentView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
-            contentView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
-            contentView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
-            contentView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
-            
-            profileImageView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 20),
-            profileImageView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            profileImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 20),
+            profileImageView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             profileImageView.widthAnchor.constraint(equalToConstant: 100),
             profileImageView.heightAnchor.constraint(equalToConstant: 100),
             
             usernameLabel.topAnchor.constraint(equalTo: profileImageView.bottomAnchor, constant: 16),
-            usernameLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            usernameLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             
             segmentedControl.topAnchor.constraint(equalTo: usernameLabel.bottomAnchor, constant: 24),
-            segmentedControl.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            segmentedControl.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            
-            privateAccountLabel.topAnchor.constraint(equalTo: segmentedControl.bottomAnchor, constant: 24),
-            privateAccountLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            
-            privateAccountSwitch.centerYAnchor.constraint(equalTo: privateAccountLabel.centerYAnchor),
-            privateAccountSwitch.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            
-            contentSizeLabel.topAnchor.constraint(equalTo: privateAccountLabel.bottomAnchor, constant: 24),
-            contentSizeLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            
-            contentSizeSlider.centerYAnchor.constraint(equalTo: contentSizeLabel.centerYAnchor),
-            contentSizeSlider.leadingAnchor.constraint(equalTo: contentSizeLabel.trailingAnchor, constant: 16),
-            contentSizeSlider.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            contentSizeSlider.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -20)
+            segmentedControl.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            segmentedControl.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
         ])
     }
     
@@ -162,63 +99,65 @@ class ProfileViewController: UIViewController {
         layout.numberOfColumns = 2
         layout.cellPadding = 6
         
-        let collectionViewFrame = CGRect(x: 0, y: 0, width: view.bounds.width, height: 300)
-        collectionView = UICollectionView(frame: collectionViewFrame, collectionViewLayout: layout)
+        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = .systemBackground
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.register(PinCollectionViewCell.self, forCellWithReuseIdentifier: "PinCell")
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         
-        contentView.addSubview(collectionView)
+        view.addSubview(collectionView)
         NSLayoutConstraint.activate([
             collectionView.topAnchor.constraint(equalTo: segmentedControl.bottomAnchor, constant: 16),
-            collectionView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            collectionView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            collectionView.heightAnchor.constraint(equalToConstant: 400),
-            collectionView.bottomAnchor.constraint(equalTo: privateAccountLabel.topAnchor, constant: -16)
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            collectionView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
     }
     
     private func loadSavedPins() {
+        // Загружаем созданные пины пользователя (локально, сразу)
+        createdPins = StorageManager.shared.getCreatedPins()
+        collectionView.reloadData()
+        
+        // Загружаем сохраненные пины (из API)
         let savedPinIds = StorageManager.shared.getSavedPins()
-        // В реальном приложении здесь бы загружались пины по ID
-        // Для демонстрации загружаем новые пины
-        NetworkManager.shared.fetchPins(page: 1, perPage: 10) { [weak self] result in
-            guard let self = self else { return }
-            DispatchQueue.main.async {
-                switch result {
-                case .success(let pins):
-                    self.savedPins = pins.filter { savedPinIds.contains($0.id) }
-                    if self.savedPins.isEmpty {
-                        self.savedPins = Array(pins.prefix(6)) // Для демонстрации
+        if !savedPinIds.isEmpty {
+            // Загружаем все пины и фильтруем по сохраненным ID
+            NetworkManager.shared.fetchPins(page: 1, perPage: 100) { [weak self] result in
+                guard let self = self else { return }
+                DispatchQueue.main.async {
+                    switch result {
+                    case .success(let pins):
+                        // Фильтруем только те пины, которые сохранены пользователем
+                        self.savedPins = pins.filter { savedPinIds.contains($0.id) }
+                        // Обновляем только если сейчас выбран сегмент "Saved"
+                        if self.segmentedControl.selectedSegmentIndex == 1 {
+                            self.collectionView.reloadData()
+                        }
+                    case .failure(let error):
+                        print("Error loading saved pins: \(error)")
+                        self.savedPins = []
+                        if self.segmentedControl.selectedSegmentIndex == 1 {
+                            self.collectionView.reloadData()
+                        }
                     }
-                    self.collectionView.reloadData()
-                case .failure:
-                    break
                 }
             }
+        } else {
+            savedPins = []
         }
     }
     
-    private func configureSettings() {
-        // Загрузка настроек из UserDefaults
-        privateAccountSwitch.isOn = StorageManager.shared.isPrivateAccount()
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Обновляем пины при возвращении на экран
+        loadSavedPins()
     }
     
     @objc private func segmentedControlChanged() {
-        // Переключение между Boards и Pins
+        // Переключение между Created и Saved
         collectionView.reloadData()
-    }
-    
-    @objc private func privateAccountToggled() {
-        StorageManager.shared.setPrivateAccount(privateAccountSwitch.isOn)
-    }
-    
-    @objc private func contentSizeChanged() {
-        // Изменение размера контента (пример использования UISlider)
-        let scale = CGFloat(contentSizeSlider.value)
-        collectionView.transform = CGAffineTransform(scaleX: scale, y: scale)
     }
 }
 
@@ -226,50 +165,60 @@ class ProfileViewController: UIViewController {
 extension ProfileViewController: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         if segmentedControl.selectedSegmentIndex == 0 {
-            return boards.count // Boards
+            return createdPins.count // Created pins
         } else {
-            return savedPins.count // Pins
+            return savedPins.count // Saved pins
         }
     }
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PinCell", for: indexPath) as! PinCollectionViewCell
+        
         if segmentedControl.selectedSegmentIndex == 0 {
-            // Boards view - можно создать отдельную ячейку для boards
-            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PinCell", for: indexPath) as! PinCollectionViewCell
-            // Для демонстрации используем пустой пин
-            return cell
+            // Created pins
+            let pin = createdPins[indexPath.item]
+            cell.configure(with: pin, isSaved: false)
         } else {
-            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PinCell", for: indexPath) as! PinCollectionViewCell
+            // Saved pins
             let pin = savedPins[indexPath.item]
             cell.configure(with: pin, isSaved: true)
-            return cell
         }
+        
+        return cell
     }
 }
 
 // MARK: - UICollectionViewDelegate
 extension ProfileViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        if segmentedControl.selectedSegmentIndex == 1 {
-            let pin = savedPins[indexPath.item]
-            let detailVC = PinDetailViewController()
-            detailVC.pin = pin
-            navigationController?.pushViewController(detailVC, animated: true)
+        let pin: PinModel
+        
+        if segmentedControl.selectedSegmentIndex == 0 {
+            pin = createdPins[indexPath.item]
+        } else {
+            pin = savedPins[indexPath.item]
         }
+        
+        let detailVC = PinDetailViewController()
+        detailVC.pin = pin
+        navigationController?.pushViewController(detailVC, animated: true)
     }
 }
 
 // MARK: - WaterfallLayoutDelegate
 extension ProfileViewController: WaterfallLayoutDelegate {
     func collectionView(_ collectionView: UICollectionView, heightForItemAt indexPath: IndexPath) -> CGFloat {
+        let pin: PinModel
+        
         if segmentedControl.selectedSegmentIndex == 0 {
-            return 100 // Boards height
+            pin = createdPins[indexPath.item]
         } else {
-            let pin = savedPins[indexPath.item]
-            let width = (collectionView.bounds.width - 18) / 2
-            let aspectRatio = CGFloat(pin.height) / CGFloat(pin.width)
-            return width * aspectRatio + 80
+            pin = savedPins[indexPath.item]
         }
+        
+        let width = (collectionView.bounds.width - 18) / 2
+        let aspectRatio = CGFloat(pin.height) / CGFloat(pin.width)
+        return width * aspectRatio + 80
     }
 }
 

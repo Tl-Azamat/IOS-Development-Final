@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import Kingfisher
 
 class PinDetailViewController: UIViewController {
     
@@ -112,13 +113,25 @@ class PinDetailViewController: UIViewController {
         descriptionTextView.text = pin.description ?? "No description available"
         
         // Загрузка изображения
-        if let url = URL(string: pin.imageURL) {
-            URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-                guard let data = data, let image = UIImage(data: data) else { return }
-                DispatchQueue.main.async {
-                    self?.imageView.image = image
-                }
-            }.resume()
+        if pin.imageURL.hasPrefix("http://") || pin.imageURL.hasPrefix("https://") {
+            // Сетевой URL - используем Kingfisher
+            if let url = URL(string: pin.imageURL) {
+                imageView.kf.setImage(
+                    with: url,
+                    placeholder: UIImage(systemName: "photo"),
+                    options: [
+                        .transition(.fade(0.3)),
+                        .cacheOriginalImage
+                    ]
+                )
+            }
+        } else {
+            // Локальный путь - загружаем напрямую
+            if let image = ImageManager.shared.loadImage(from: pin.imageURL) {
+                imageView.image = image
+            } else {
+                imageView.image = UIImage(systemName: "photo")
+            }
         }
     }
 }

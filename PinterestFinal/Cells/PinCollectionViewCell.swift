@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import Kingfisher
 
 class PinCollectionViewCell: UICollectionViewCell {
     
@@ -122,14 +123,26 @@ class PinCollectionViewCell: UICollectionViewCell {
     }
     
     private func loadImage(from urlString: String) {
-        guard let url = URL(string: urlString) else { return }
-        
-        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-            guard let data = data, let image = UIImage(data: data) else { return }
-            DispatchQueue.main.async {
-                self?.imageView.image = image
+        // Проверяем, является ли это локальным путем или URL
+        if urlString.hasPrefix("http://") || urlString.hasPrefix("https://") {
+            // Сетевой URL - используем Kingfisher
+            guard let url = URL(string: urlString) else { return }
+            imageView.kf.setImage(
+                with: url,
+                placeholder: UIImage(systemName: "photo"),
+                options: [
+                    .transition(.fade(0.3)),
+                    .cacheOriginalImage
+                ]
+            )
+        } else {
+            // Локальный путь - загружаем напрямую
+            if let image = ImageManager.shared.loadImage(from: urlString) {
+                imageView.image = image
+            } else {
+                imageView.image = UIImage(systemName: "photo")
             }
-        }.resume()
+        }
     }
     
     private func updateSaveButton(isSaved: Bool) {
@@ -169,6 +182,7 @@ class PinCollectionViewCell: UICollectionViewCell {
     
     override func prepareForReuse() {
         super.prepareForReuse()
+        imageView.kf.cancelDownloadTask()
         imageView.image = nil
         titleLabel.text = nil
         pinId = nil
