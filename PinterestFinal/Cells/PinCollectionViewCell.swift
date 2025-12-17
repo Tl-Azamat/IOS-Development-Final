@@ -49,6 +49,14 @@ class PinCollectionViewCell: UICollectionViewCell {
         return button
     }()
     
+    let likeCountLabel: UILabel = {
+        let label = UILabel()
+        label.font = UIFont.systemFont(ofSize: 12, weight: .medium)
+        label.textColor = .systemGray
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+    
     let shareButton: UIButton = {
         let button = UIButton(type: .system)
         button.setImage(UIImage(systemName: "square.and.arrow.up"), for: .normal)
@@ -67,6 +75,8 @@ class PinCollectionViewCell: UICollectionViewCell {
     }()
     
     var pinId: String?
+    var isLiked: Bool = false
+    var likeCount: Int = 0
     var onSaveTapped: ((String) -> Void)?
     var onLikeTapped: ((String) -> Void)?
     var onShareTapped: ((String) -> Void)?
@@ -86,8 +96,22 @@ class PinCollectionViewCell: UICollectionViewCell {
         contentView.addSubview(titleLabel)
         contentView.addSubview(buttonStackView)
         
+        // Like container (button + count)
+        let likeContainer = UIView()
+        likeContainer.translatesAutoresizingMaskIntoConstraints = false
+        likeContainer.addSubview(likeButton)
+        likeContainer.addSubview(likeCountLabel)
+        
+        NSLayoutConstraint.activate([
+            likeButton.leadingAnchor.constraint(equalTo: likeContainer.leadingAnchor),
+            likeButton.centerYAnchor.constraint(equalTo: likeContainer.centerYAnchor),
+            likeCountLabel.leadingAnchor.constraint(equalTo: likeButton.trailingAnchor, constant: 2),
+            likeCountLabel.centerYAnchor.constraint(equalTo: likeContainer.centerYAnchor),
+            likeCountLabel.trailingAnchor.constraint(lessThanOrEqualTo: likeContainer.trailingAnchor)
+        ])
+        
         buttonStackView.addArrangedSubview(saveButton)
-        buttonStackView.addArrangedSubview(likeButton)
+        buttonStackView.addArrangedSubview(likeContainer)
         buttonStackView.addArrangedSubview(shareButton)
         
         NSLayoutConstraint.activate([
@@ -111,15 +135,36 @@ class PinCollectionViewCell: UICollectionViewCell {
         shareButton.addTarget(self, action: #selector(shareButtonTapped), for: .touchUpInside)
     }
     
-    func configure(with pin: PinModel, isSaved: Bool = false) {
+    func configure(with pin: PinModel, isSaved: Bool = false, isLiked: Bool = false, likeCount: Int = 0) {
         pinId = pin.id
         titleLabel.text = pin.title
+        self.isLiked = isLiked
+        self.likeCount = likeCount
         
         // Загрузка изображения
         loadImage(from: pin.imageURL)
         
         // Обновление состояния кнопки Save
         updateSaveButton(isSaved: isSaved)
+        
+        // Обновление состояния Like
+        updateLikeButton(isLiked: isLiked, count: likeCount)
+    }
+    
+    private func updateLikeButton(isLiked: Bool, count: Int) {
+        if isLiked {
+            likeButton.setImage(UIImage(systemName: "heart.fill"), for: .normal)
+            likeButton.tintColor = .systemRed
+        } else {
+            likeButton.setImage(UIImage(systemName: "heart"), for: .normal)
+            likeButton.tintColor = .systemGray
+        }
+        
+        if count > 0 {
+            likeCountLabel.text = "\(count)"
+        } else {
+            likeCountLabel.text = ""
+        }
     }
     
     private func loadImage(from urlString: String) {
@@ -172,7 +217,23 @@ class PinCollectionViewCell: UICollectionViewCell {
     
     @objc private func likeButtonTapped() {
         guard let pinId = pinId else { return }
+        
+        // Анимация нажатия
+        UIView.animate(withDuration: 0.1, animations: {
+            self.likeButton.transform = CGAffineTransform(scaleX: 1.3, y: 1.3)
+        }) { _ in
+            UIView.animate(withDuration: 0.1) {
+                self.likeButton.transform = .identity
+            }
+        }
+        
+        // Вызываем callback - он обновит StorageManager
         onLikeTapped?(pinId)
+        
+        // Обновляем UI после изменения в StorageManager
+        isLiked = StorageManager.shared.isPinLiked(pinId)
+        likeCount = StorageManager.shared.getLikeCount(pinId)
+        updateLikeButton(isLiked: isLiked, count: likeCount)
     }
     
     @objc private func shareButtonTapped() {
@@ -186,6 +247,9 @@ class PinCollectionViewCell: UICollectionViewCell {
         imageView.image = nil
         titleLabel.text = nil
         pinId = nil
+        isLiked = false
+        likeCount = 0
+        likeCountLabel.text = ""
     }
 }
 

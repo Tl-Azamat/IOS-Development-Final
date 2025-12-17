@@ -10,6 +10,7 @@ import Foundation
 enum MessageType: String, Codable {
     case text
     case image
+    case pin
 }
 
 struct MessageModel {
@@ -18,6 +19,8 @@ struct MessageModel {
     let senderName: String
     let text: String
     let imageURL: String?
+    let pinId: String?
+    let pinTitle: String?
     let messageType: MessageType
     let timestamp: Date
     let isRead: Bool
@@ -34,6 +37,8 @@ struct MessageModel {
         self.senderName = senderName
         self.text = text
         self.imageURL = nil
+        self.pinId = nil
+        self.pinTitle = nil
         self.messageType = .text
         self.timestamp = timestamp
         self.isRead = isRead
@@ -51,7 +56,28 @@ struct MessageModel {
         self.senderName = senderName
         self.text = ""
         self.imageURL = imageURL
+        self.pinId = nil
+        self.pinTitle = nil
         self.messageType = .image
+        self.timestamp = timestamp
+        self.isRead = isRead
+    }
+    
+    // Сообщение с пином
+    init(id: String = UUID().uuidString,
+         senderId: String,
+         senderName: String,
+         pin: PinModel,
+         timestamp: Date = Date(),
+         isRead: Bool = false) {
+        self.id = id
+        self.senderId = senderId
+        self.senderName = senderName
+        self.text = pin.title
+        self.imageURL = pin.imageURL
+        self.pinId = pin.id
+        self.pinTitle = pin.title
+        self.messageType = .pin
         self.timestamp = timestamp
         self.isRead = isRead
     }
@@ -69,6 +95,8 @@ struct MessageModel {
         self.senderName = senderName
         self.text = dictionary["text"] as? String ?? ""
         self.imageURL = dictionary["imageURL"] as? String
+        self.pinId = dictionary["pinId"] as? String
+        self.pinTitle = dictionary["pinTitle"] as? String
         
         if let typeString = dictionary["messageType"] as? String,
            let type = MessageType(rawValue: typeString) {
@@ -100,6 +128,14 @@ struct MessageModel {
         
         if let imageURL = imageURL {
             dict["imageURL"] = imageURL
+        }
+        
+        if let pinId = pinId {
+            dict["pinId"] = pinId
+        }
+        
+        if let pinTitle = pinTitle {
+            dict["pinTitle"] = pinTitle
         }
         
         return dict

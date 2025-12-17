@@ -25,6 +25,52 @@ class HomeViewController: UIViewController {
         setupUI()
         setupCollectionView()
         loadPins()
+        setupNotifications()
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    private func setupNotifications() {
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePinLikeUpdated(_:)), name: NSNotification.Name("PinLikeUpdated"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePinSaveUpdated(_:)), name: NSNotification.Name("PinSaveUpdated"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePinCreated), name: NSNotification.Name("PinCreated"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePinDeleted(_:)), name: NSNotification.Name("PinDeleted"), object: nil)
+    }
+    
+    @objc private func handlePinDeleted(_ notification: Notification) {
+        guard let pinId = notification.userInfo?["pinId"] as? String else { return }
+        if let index = pins.firstIndex(where: { $0.id == pinId }) {
+            pins.remove(at: index)
+            collectionView.deleteItems(at: [IndexPath(item: index, section: 0)])
+        }
+    }
+    
+    @objc private func handlePinCreated() {
+        // Добавляем созданные пины в начало списка
+        let createdPins = StorageManager.shared.getCreatedPins()
+        if let lastCreated = createdPins.last {
+            // Проверяем, что пин еще не добавлен
+            if !pins.contains(where: { $0.id == lastCreated.id }) {
+                pins.insert(lastCreated, at: 0)
+                collectionView.reloadData()
+            }
+        }
+    }
+    
+    @objc private func handlePinLikeUpdated(_ notification: Notification) {
+        guard let pinId = notification.userInfo?["pinId"] as? String else { return }
+        if let index = pins.firstIndex(where: { $0.id == pinId }) {
+            collectionView.reloadItems(at: [IndexPath(item: index, section: 0)])
+        }
+    }
+    
+    @objc private func handlePinSaveUpdated(_ notification: Notification) {
+        guard let pinId = notification.userInfo?["pinId"] as? String else { return }
+        if let index = pins.firstIndex(where: { $0.id == pinId }) {
+            collectionView.reloadItems(at: [IndexPath(item: index, section: 0)])
+        }
     }
     
     private func setupUI() {
@@ -90,7 +136,9 @@ class HomeViewController: UIViewController {
                     if append {
                         self.pins.append(contentsOf: newPins)
                     } else {
-                        self.pins = newPins
+                        // Добавляем созданные пины в начало
+                        let createdPins = StorageManager.shared.getCreatedPins()
+                        self.pins = createdPins + newPins
                     }
                     self.collectionView.reloadData()
                     
@@ -125,7 +173,36 @@ extension HomeViewController: UICollectionViewDataSource {
         // Проверяем сохранен ли пин (из UserDefaults для быстрой проверки)
         let isSaved = StorageManager.shared.isPinSaved(pin.id)
         
-        cell.configure(with: pin, isSaved: isSaved)
+        // Получаем данные о лайках
+        let isLiked = StorageManager.shared.isPinLiked(pin.id)
+        let likeCount = StorageManager.shared.getLikeCount(pin.id)
+        
+        cell.configure(with: pin, isSaved: isSaved, isLiked: isLiked, likeCount: likeCount)
+        
+        cell.onLikeTapped = { [weak self] pinId in
+            guard let self = self else { return }
+            guard let userId = FirebaseAuthManager.shared.currentUser?.uid else {
+                print("User not authenticated")
+                return
+            }
+            
+            // Сохраняем локально
+            StorageManager.shared.toggleLike(pinId)
+            
+            // Сохраняем в Firestore
+            FirestoreManager.shared.likePin(pinId, userId: userId) { result in
+                switch result {
+                case .success(let newCount):
+                    print("Like updated, new count: \(newCount)")
+                case .failure(let error):
+                    print("Error updating like: \(error)")
+                }
+            }
+            
+            // Уведомляем другие экраны
+            let isLiked = StorageManager.shared.isPinLiked(pinId)
+            NotificationCenter.default.post(name: NSNotification.Name("PinLikeUpdated"), object: nil, userInfo: ["pinId": pinId, "isLiked": isLiked])
+        }
         
         cell.onSaveTapped = { [weak self] pinId in
             guard let self = self else { return }
@@ -145,6 +222,10 @@ extension HomeViewController: UICollectionViewDataSource {
                 FirestoreManager.shared.savePin(pinId, userId: userId, pin: pin)
             }
             self.collectionView.reloadItems(at: [indexPath])
+            
+            // Уведомляем другие экраны
+            let isSaved = StorageManager.shared.isPinSaved(pinId)
+            NotificationCenter.default.post(name: NSNotification.Name("PinSaveUpdated"), object: nil, userInfo: ["pinId": pinId, "isSaved": isSaved])
         }
         
         cell.onShareTapped = { [weak self] pinId in

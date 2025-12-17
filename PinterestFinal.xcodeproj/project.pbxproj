@@ -11,7 +11,6 @@
 		1B9952102EF1BEC200004A4A /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 1B99520F2EF1BEC200004A4A /* FirebaseAuth */; };
 		1B9952122EF1BEC200004A4A /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9952112EF1BEC200004A4A /* FirebaseCore */; };
 		1B9952142EF1BEC200004A4A /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9952132EF1BEC200004A4A /* FirebaseFirestore */; };
-		1B9952162EF1BEC200004A4A /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 1B9952152EF1BEC200004A4A /* FirebaseStorage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,7 +76,6 @@
 				1B9952142EF1BEC200004A4A /* FirebaseFirestore in Frameworks */,
 				1B9952122EF1BEC200004A4A /* FirebaseCore in Frameworks */,
 				1B9952102EF1BEC200004A4A /* FirebaseAuth in Frameworks */,
-				1B9952162EF1BEC200004A4A /* FirebaseStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -142,7 +140,6 @@
 				1B99520F2EF1BEC200004A4A /* FirebaseAuth */,
 				1B9952112EF1BEC200004A4A /* FirebaseCore */,
 				1B9952132EF1BEC200004A4A /* FirebaseFirestore */,
-				1B9952152EF1BEC200004A4A /* FirebaseStorage */,
 			);
 			productName = PinterestFinal;
 			productReference = 1B9951A62EF1916B00004A4A /* PinterestFinal.app */;
@@ -625,11 +622,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
-		};
-		1B9952152EF1BEC200004A4A /* FirebaseStorage */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1B99520E2EF1BEC200004A4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseStorage;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

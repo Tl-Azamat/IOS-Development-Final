@@ -32,7 +32,7 @@ class FirestoreManager {
             if let error = error {
                 print("Error saving created pin: \(error)")
             } else {
-                print("✅ Created pin saved to Firestore")
+                print("Created pin saved to Firestore")
             }
         }
     }
@@ -63,6 +63,16 @@ class FirestoreManager {
             }
     }
     
+    func deleteCreatedPin(_ pinId: String, userId: String) {
+        db.collection("users").document(userId).collection("createdPins").document(pinId).delete { error in
+            if let error = error {
+                print("Error deleting created pin: \(error)")
+            } else {
+                print("Created pin deleted from Firestore")
+            }
+        }
+    }
+    
     // MARK: - Saved Pins
     func savePin(_ pinId: String, userId: String, pin: PinModel) {
         let pinData: [String: Any] = [
@@ -81,7 +91,7 @@ class FirestoreManager {
             if let error = error {
                 print("Error saving pin: \(error)")
             } else {
-                print("✅ Pin saved to Firestore")
+                print("Pin saved to Firestore")
             }
         }
     }
@@ -91,7 +101,7 @@ class FirestoreManager {
             if let error = error {
                 print("Error removing pin: \(error)")
             } else {
-                print("✅ Pin removed from Firestore")
+                print("Pin removed from Firestore")
             }
         }
     }
@@ -134,6 +144,80 @@ class FirestoreManager {
         }
     }
     
+    // MARK: - Likes
+    func likePin(_ pinId: String, userId: String, completion: @escaping (Result<Int, Error>) -> Void) {
+        let likeRef = db.collection("pins").document(pinId).collection("likes").document(userId)
+        let pinRef = db.collection("pins").document(pinId)
+        
+        likeRef.getDocument { [weak self] document, error in
+            if let error = error {
+                completion(.failure(error))
+                return
+            }
+            
+            if document?.exists == true {
+                // Unlike
+                likeRef.delete { error in
+                    if let error = error {
+                        completion(.failure(error))
+                        return
+                    }
+                    self?.updateLikeCount(pinId: pinId, increment: -1, completion: completion)
+                }
+            } else {
+                // Like
+                likeRef.setData(["timestamp": Date()]) { error in
+                    if let error = error {
+                        completion(.failure(error))
+                        return
+                    }
+                    self?.updateLikeCount(pinId: pinId, increment: 1, completion: completion)
+                }
+            }
+        }
+    }
+    
+    private func updateLikeCount(pinId: String, increment: Int, completion: @escaping (Result<Int, Error>) -> Void) {
+        let pinRef = db.collection("pins").document(pinId)
+        
+        db.runTransaction({ (transaction, errorPointer) -> Any? in
+            let pinDocument: DocumentSnapshot
+            do {
+                try pinDocument = transaction.getDocument(pinRef)
+            } catch let fetchError as NSError {
+                errorPointer?.pointee = fetchError
+                return nil
+            }
+            
+            let currentLikes = pinDocument.data()?["likeCount"] as? Int ?? 0
+            let newLikes = max(0, currentLikes + increment)
+            
+            transaction.setData(["likeCount": newLikes], forDocument: pinRef, merge: true)
+            return newLikes
+        }) { (result, error) in
+            if let error = error {
+                completion(.failure(error))
+            } else if let newCount = result as? Int {
+                completion(.success(newCount))
+            } else {
+                completion(.success(0))
+            }
+        }
+    }
+    
+    func isPinLiked(_ pinId: String, userId: String, completion: @escaping (Bool) -> Void) {
+        db.collection("pins").document(pinId).collection("likes").document(userId).getDocument { document, error in
+            completion(document?.exists ?? false)
+        }
+    }
+    
+    func getLikeCount(_ pinId: String, completion: @escaping (Int) -> Void) {
+        db.collection("pins").document(pinId).getDocument { document, error in
+            let count = document?.data()?["likeCount"] as? Int ?? 0
+            completion(count)
+        }
+    }
+    
     // MARK: - Helper Methods
     private func parsePinFromData(_ data: [String: Any]) -> PinModel? {
         guard let id = data["id"] as? String,
@@ -164,13 +248,13 @@ class FirestoreManager {
     
     /// Проверяет существует ли чат между двумя пользователями
     func findExistingConversation(userId1: String, userId2: String, completion: @escaping (ConversationModel?) -> Void) {
-        print("🔍 Looking for existing conversation between \(userId1) and \(userId2)")
+        print("Looking for existing conversation between \(userId1) and \(userId2)")
         
         db.collection("conversations")
             .whereField("participantIds", arrayContains: userId1)
             .getDocuments { snapshot, error in
                 if let error = error {
-                    print("❌ Error finding conversation: \(error.localizedDescription)")
+                    print("Error finding conversation: \(error.localizedDescription)")
                     completion(nil)
                     return
                 }
@@ -185,21 +269,21 @@ class FirestoreManager {
                 for document in documents {
                     if let conversation = ConversationModel(dictionary: document.data(), id: document.documentID) {
                         if conversation.participantIds.contains(userId2) {
-                            print("✅ Found existing conversation: \(conversation.id)")
+                            print("Found existing conversation: \(conversation.id)")
                             completion(conversation)
                             return
                         }
                     }
                 }
                 
-                print("⚠️ No existing conversation found")
+                print(" No existing conversation found")
                 completion(nil)
             }
     }
     
     /// Создает новую беседу
     func createConversation(_ conversation: ConversationModel, completion: @escaping (Result<ConversationModel, Error>) -> Void) {
-        print("📝 Creating conversation: \(conversation.id)")
+        print("   Creating conversation: \(conversation.id)")
         print("   Participants: \(conversation.participantIds)")
         print("   Names: \(conversation.participantNames)")
         
@@ -210,10 +294,10 @@ class FirestoreManager {
         
         conversationRef.setData(data) { error in
             if let error = error {
-                print("❌ Error creating conversation: \(error.localizedDescription)")
+                print("Error creating conversation: \(error.localizedDescription)")
                 completion(.failure(error))
             } else {
-                print("✅ Conversation created successfully!")
+                print("Conversation created successfully!")
                 completion(.success(conversation))
             }
         }
@@ -221,39 +305,39 @@ class FirestoreManager {
     
     /// Получает все беседы пользователя
     func getConversations(userId: String, completion: @escaping (Result<[ConversationModel], Error>) -> Void) {
-        print("🔍 Loading conversations for user: \(userId)")
+        print("Loading conversations for user: \(userId)")
         
         db.collection("conversations")
             .whereField("participantIds", arrayContains: userId)
             .getDocuments { snapshot, error in
                 if let error = error {
-                    print("❌ Error loading conversations: \(error.localizedDescription)")
+                    print("Error loading conversations: \(error.localizedDescription)")
                     completion(.failure(error))
                     return
                 }
                 
                 guard let documents = snapshot?.documents else {
-                    print("⚠️ No documents found")
+                    print("No documents found")
                     completion(.success([]))
                     return
                 }
                 
-                print("📄 Found \(documents.count) conversation documents")
+                print("Found \(documents.count) conversation documents")
                 
                 var conversations: [ConversationModel] = []
                 for document in documents {
                     if let conversation = ConversationModel(dictionary: document.data(), id: document.documentID) {
                         conversations.append(conversation)
-                        print("✅ Parsed conversation: \(conversation.id)")
+                        print("Parsed conversation: \(conversation.id)")
                     } else {
-                        print("⚠️ Failed to parse document: \(document.documentID)")
+                        print("Failed to parse document: \(document.documentID)")
                     }
                 }
                 
                 // Сортируем на клиенте по времени последнего сообщения
                 conversations.sort { $0.lastMessageTimestamp > $1.lastMessageTimestamp }
                 
-                print("✅ Total conversations loaded: \(conversations.count)")
+                print("Total conversations loaded: \(conversations.count)")
                 completion(.success(conversations))
             }
     }
@@ -281,7 +365,7 @@ class FirestoreManager {
                 if let error = error {
                     completion(error)
                 } else {
-                    print("✅ Conversation deleted")
+                    print("Conversation deleted")
                     completion(nil)
                 }
             }
@@ -296,7 +380,7 @@ class FirestoreManager {
             if let error = error {
                 completion(error)
             } else {
-                print("✅ Message sent")
+                print("Message sent")
                 completion(nil)
             }
         }
@@ -395,9 +479,9 @@ class FirestoreManager {
         
         db.collection("users").document(userId).setData(userData, merge: true) { error in
             if let error = error {
-                print("❌ Error saving user data: \(error)")
+                print("Error saving user data: \(error)")
             } else {
-                print("✅ User data saved for search")
+                print("User data saved for search")
             }
         }
     }
@@ -419,7 +503,7 @@ class FirestoreManager {
             .limit(to: 20)
             .getDocuments { [weak self] snapshot, error in
                 if let error = error {
-                    print("❌ Search error: \(error)")
+                    print("Search error: \(error)")
                     // При ошибке пробуем получить всех пользователей
                     self?.getAllUsers(completion: completion)
                     return

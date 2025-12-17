@@ -119,10 +119,26 @@ class SearchViewController: UIViewController {
                 
                 switch result {
                 case .success(let newPins):
-                    self.pins = newPins
+                    // Фильтруем созданные пины по запросу
+                    let createdPins = StorageManager.shared.getCreatedPins()
+                    let searchQuery = query ?? ""
+                    let filteredCreated = searchQuery.isEmpty ? createdPins : createdPins.filter {
+                        $0.title.lowercased().contains(searchQuery.lowercased()) ||
+                        ($0.description?.lowercased().contains(searchQuery.lowercased()) ?? false)
+                    }
+                    self.pins = filteredCreated + newPins
                     self.collectionView.reloadData()
                 case .failure(let error):
                     print("Error loading pins: \(error)")
+                    // При ошибке показываем только созданные пины
+                    let createdPins = StorageManager.shared.getCreatedPins()
+                    let searchQuery = query ?? ""
+                    let filteredCreated = searchQuery.isEmpty ? createdPins : createdPins.filter {
+                        $0.title.lowercased().contains(searchQuery.lowercased()) ||
+                        ($0.description?.lowercased().contains(searchQuery.lowercased()) ?? false)
+                    }
+                    self.pins = filteredCreated
+                    self.collectionView.reloadData()
                 }
             }
         }
@@ -171,8 +187,18 @@ extension SearchViewController: UICollectionViewDataSource {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "PinCell", for: indexPath) as! PinCollectionViewCell
         let pin = pins[indexPath.item]
         let isSaved = StorageManager.shared.isPinSaved(pin.id)
+        let isLiked = StorageManager.shared.isPinLiked(pin.id)
+        let likeCount = StorageManager.shared.getLikeCount(pin.id)
         
-        cell.configure(with: pin, isSaved: isSaved)
+        cell.configure(with: pin, isSaved: isSaved, isLiked: isLiked, likeCount: likeCount)
+        
+        cell.onLikeTapped = { [weak self] pinId in
+            guard let self = self else { return }
+            guard let userId = FirebaseAuthManager.shared.currentUser?.uid else { return }
+            
+            StorageManager.shared.toggleLike(pinId)
+            FirestoreManager.shared.likePin(pinId, userId: userId) { _ in }
+        }
         
         cell.onSaveTapped = { [weak self] pinId in
             guard let self = self else { return }

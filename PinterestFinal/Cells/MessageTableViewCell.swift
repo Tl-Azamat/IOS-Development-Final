@@ -131,8 +131,8 @@ class MessageTableViewCell: UITableViewCell {
         imageHeightConstraint.isActive = false
         
         // Настраиваем тип сообщения
-        if message.messageType == .image, let imageURL = message.imageURL {
-            // Сообщение с изображением
+        if (message.messageType == .image || message.messageType == .pin), let imageURL = message.imageURL {
+            // Сообщение с изображением или пином
             messageLabel.isHidden = true
             messageImageView.isHidden = false
             
@@ -166,7 +166,7 @@ class MessageTableViewCell: UITableViewCell {
             trailingConstraint.isActive = true
             timeLabelTrailingConstraint.isActive = true
             
-            if message.messageType == .image {
+            if message.messageType == .image || message.messageType == .pin {
                 bubbleView.backgroundColor = .clear
             } else {
                 bubbleView.backgroundColor = .systemRed
@@ -180,7 +180,7 @@ class MessageTableViewCell: UITableViewCell {
             leadingConstraint.isActive = true
             timeLabelLeadingConstraint.isActive = true
             
-            if message.messageType == .image {
+            if message.messageType == .image || message.messageType == .pin {
                 bubbleView.backgroundColor = .clear
             } else {
                 bubbleView.backgroundColor = .systemGray5

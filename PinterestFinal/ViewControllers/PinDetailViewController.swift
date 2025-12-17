@@ -13,6 +13,7 @@ class PinDetailViewController: UIViewController {
     var pin: PinModel?
     private var isSaved: Bool = false
     private var isLiked: Bool = false
+    private var likeCount: Int = 0
     
     // MARK: - UI Components
     private let scrollView: UIScrollView = {
@@ -99,6 +100,15 @@ class PinDetailViewController: UIViewController {
         return button
     }()
     
+    private let likeCountLabel: UILabel = {
+        let label = UILabel()
+        label.font = UIFont.systemFont(ofSize: 14, weight: .semibold)
+        label.textColor = .label
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+    
     private let shareButton: UIButton = {
         let button = UIButton(type: .system)
         button.setImage(UIImage(systemName: "paperplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24)), for: .normal)
@@ -144,6 +154,7 @@ class PinDetailViewController: UIViewController {
         actionBarView.addSubview(separatorView)
         actionBarView.addSubview(saveButton)
         actionBarView.addSubview(likeButton)
+        actionBarView.addSubview(likeCountLabel)
         actionBarView.addSubview(shareButton)
         actionBarView.addSubview(moreButton)
         
@@ -174,6 +185,9 @@ class PinDetailViewController: UIViewController {
             likeButton.centerYAnchor.constraint(equalTo: actionBarView.centerYAnchor),
             likeButton.widthAnchor.constraint(equalToConstant: 48),
             likeButton.heightAnchor.constraint(equalToConstant: 48),
+            
+            likeCountLabel.leadingAnchor.constraint(equalTo: likeButton.trailingAnchor, constant: 4),
+            likeCountLabel.centerYAnchor.constraint(equalTo: actionBarView.centerYAnchor),
             
             saveButton.trailingAnchor.constraint(equalTo: actionBarView.trailingAnchor, constant: -16),
             saveButton.centerYAnchor.constraint(equalTo: actionBarView.centerYAnchor),
@@ -250,7 +264,10 @@ class PinDetailViewController: UIViewController {
     private func checkSavedStatus() {
         guard let pin = pin else { return }
         isSaved = StorageManager.shared.isPinSaved(pin.id)
+        isLiked = StorageManager.shared.isPinLiked(pin.id)
+        likeCount = StorageManager.shared.getLikeCount(pin.id)
         updateSaveButton()
+        updateLikeButton()
     }
     
     private func updateSaveButton() {
@@ -270,6 +287,12 @@ class PinDetailViewController: UIViewController {
         } else {
             likeButton.setImage(UIImage(systemName: "heart", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24)), for: .normal)
             likeButton.tintColor = .label
+        }
+        
+        if likeCount > 0 {
+            likeCountLabel.text = "\(likeCount)"
+        } else {
+            likeCountLabel.text = ""
         }
     }
     
@@ -301,20 +324,47 @@ class PinDetailViewController: UIViewController {
         }
         
         updateSaveButton()
+        
+        // Уведомляем другие экраны
+        NotificationCenter.default.post(name: NSNotification.Name("PinSaveUpdated"), object: nil, userInfo: ["pinId": pin.id, "isSaved": isSaved])
     }
     
     @objc private func likeButtonTapped() {
+        guard let pin = pin else { return }
+        guard let userId = FirebaseAuthManager.shared.currentUser?.uid else {
+            showAlert(message: "Please log in to like pins")
+            return
+        }
+        
         // Анимация
         UIView.animate(withDuration: 0.1, animations: {
-            self.likeButton.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+            self.likeButton.transform = CGAffineTransform(scaleX: 1.3, y: 1.3)
         }) { _ in
             UIView.animate(withDuration: 0.1) {
                 self.likeButton.transform = .identity
             }
         }
         
-        isLiked.toggle()
+        // Сохраняем локально (это обновит счетчик)
+        StorageManager.shared.toggleLike(pin.id)
+        
+        // Обновляем UI из StorageManager
+        isLiked = StorageManager.shared.isPinLiked(pin.id)
+        likeCount = StorageManager.shared.getLikeCount(pin.id)
         updateLikeButton()
+        
+        // Сохраняем в Firestore
+        FirestoreManager.shared.likePin(pin.id, userId: userId) { result in
+            switch result {
+            case .success(let newCount):
+                print("Like updated, new count: \(newCount)")
+            case .failure(let error):
+                print("Error updating like: \(error)")
+            }
+        }
+        
+        // Уведомляем другие экраны
+        NotificationCenter.default.post(name: NSNotification.Name("PinLikeUpdated"), object: nil, userInfo: ["pinId": pin.id, "isLiked": isLiked])
     }
     
     @objc private func shareButtonTapped() {
@@ -359,13 +409,48 @@ class PinDetailViewController: UIViewController {
             UIPasteboard.general.string = pin.imageURL
         })
         
-        alertController.addAction(UIAlertAction(title: "Report", style: .destructive) { [weak self] _ in
-            self?.showAlert(message: "Thank you for your report")
-        })
+        // Показываем кнопку удаления только для созданных пинов
+        if StorageManager.shared.isCreatedPin(pin.id) {
+            alertController.addAction(UIAlertAction(title: "Delete Pin", style: .destructive) { [weak self] _ in
+                self?.deletePin()
+            })
+        } else {
+            alertController.addAction(UIAlertAction(title: "Report", style: .destructive) { [weak self] _ in
+                self?.showAlert(message: "Thank you for your report")
+            })
+        }
         
         alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         
         present(alertController, animated: true)
+    }
+    
+    private func deletePin() {
+        guard let pin = pin else { return }
+        
+        let alert = UIAlertController(title: "Delete Pin", message: "Are you sure you want to delete this pin?", preferredStyle: .alert)
+        
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Delete", style: .destructive) { [weak self] _ in
+            // Удаляем из локального хранилища
+            StorageManager.shared.deleteCreatedPin(pin.id)
+            
+            // Удаляем изображение
+            ImageManager.shared.deleteImage(at: pin.imageURL)
+            
+            // Удаляем из Firestore
+            if let userId = FirebaseAuthManager.shared.currentUser?.uid {
+                FirestoreManager.shared.deleteCreatedPin(pin.id, userId: userId)
+            }
+            
+            // Уведомляем другие экраны
+            NotificationCenter.default.post(name: NSNotification.Name("PinDeleted"), object: nil, userInfo: ["pinId": pin.id])
+            
+            // Возвращаемся назад
+            self?.navigationController?.popViewController(animated: true)
+        })
+        
+        present(alert, animated: true)
     }
     
     private func downloadImage() {

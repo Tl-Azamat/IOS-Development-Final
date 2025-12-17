@@ -173,7 +173,7 @@ class MessagesViewController: UIViewController {
     
     // MARK: - Data Loading
     private func loadConversations() {
-        print("🔄 MessagesVC: Loading conversations...")
+        print("MessagesVC: Loading conversations...")
         print("   Current User ID: \(currentUserId)")
         
         guard !currentUserId.isEmpty else {
@@ -196,7 +196,7 @@ class MessagesViewController: UIViewController {
                 
                 switch result {
                 case .success(let conversations):
-                    print("✅ MessagesVC: Loaded \(conversations.count) conversations")
+                    print("MessagesVC: Loaded \(conversations.count) conversations")
                     self.conversations = conversations
                     self.tableView.reloadData()
                     
@@ -207,7 +207,7 @@ class MessagesViewController: UIViewController {
                     }
                     
                 case .failure(let error):
-                    print("❌ MessagesVC: Error - \(error.localizedDescription)")
+                    print("MessagesVC: Error - \(error.localizedDescription)")
                     self.showEmptyState()
                 }
             }
@@ -305,7 +305,7 @@ extension MessagesViewController: NewConversationViewControllerDelegate {
             DispatchQueue.main.async {
                 if let conversation = existingConversation {
                     // Чат уже существует - открываем его
-                    print("✅ Opening existing conversation")
+                    print("Opening existing conversation")
                     
                     // Добавляем в локальный список если его там нет
                     if !self.conversations.contains(where: { $0.id == conversation.id }) {
@@ -344,7 +344,7 @@ extension MessagesViewController: NewConversationViewControllerDelegate {
                     self.openChat(with: conversation)
                     
                 case .failure(let error):
-                    print("❌ Error creating conversation: \(error)")
+                    print("Error creating conversation: \(error)")
                 }
             }
         }

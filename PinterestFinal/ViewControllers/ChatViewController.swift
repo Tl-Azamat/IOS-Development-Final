@@ -314,11 +314,40 @@ extension ChatViewController: UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
         dismissKeyboard()
         
-        // Если это изображение - показываем на полный экран
         let message = messages[indexPath.row]
-        if message.messageType == .image, let imageURL = message.imageURL {
-            showFullScreenImage(imageURL: imageURL)
+        
+        switch message.messageType {
+        case .pin:
+            // Открываем PinDetailViewController
+            if let pinId = message.pinId, let imageURL = message.imageURL {
+                showPinDetail(pinId: pinId, imageURL: imageURL, title: message.pinTitle ?? message.text)
+            }
+        case .image:
+            // Показываем изображение на полный экран
+            if let imageURL = message.imageURL {
+                showFullScreenImage(imageURL: imageURL)
+            }
+        case .text:
+            break
         }
+    }
+    
+    private func showPinDetail(pinId: String, imageURL: String, title: String) {
+        // Создаем PinModel из данных сообщения
+        let pin = PinModel(
+            id: pinId,
+            imageURL: imageURL,
+            title: title,
+            description: nil,
+            author: "",
+            width: 400,
+            height: 400,
+            likes: StorageManager.shared.getLikeCount(pinId)
+        )
+        
+        let detailVC = PinDetailViewController()
+        detailVC.pin = pin
+        navigationController?.pushViewController(detailVC, animated: true)
     }
     
     private func showFullScreenImage(imageURL: String) {

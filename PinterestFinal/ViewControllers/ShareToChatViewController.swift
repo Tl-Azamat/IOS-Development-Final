@@ -176,7 +176,7 @@ class ShareToChatViewController: UIViewController {
     
     // MARK: - Data Loading
     private func loadConversations() {
-        print("🔄 ShareToChat: Loading conversations...")
+        print("ShareToChat: Loading conversations...")
         
         guard !currentUserId.isEmpty else {
             print("⚠️ ShareToChat: User ID is empty!")
@@ -194,7 +194,7 @@ class ShareToChatViewController: UIViewController {
                 
                 switch result {
                 case .success(let conversations):
-                    print("✅ ShareToChat: Loaded \(conversations.count) conversations")
+                    print("ShareToChat: Loaded \(conversations.count) conversations")
                     self.conversations = conversations
                     self.tableView.reloadData()
                     
@@ -205,7 +205,7 @@ class ShareToChatViewController: UIViewController {
                     }
                     
                 case .failure(let error):
-                    print("❌ ShareToChat: Error - \(error.localizedDescription)")
+                    print("ShareToChat: Error - \(error.localizedDescription)")
                     self.showEmptyState()
                 }
             }
@@ -231,11 +231,11 @@ class ShareToChatViewController: UIViewController {
         guard let currentUser = FirebaseAuthManager.shared.currentUser else { return }
         let currentUserName = currentUser.displayName ?? currentUser.email ?? "User"
         
-        // Создаем сообщение с изображением пина
+        // Создаем сообщение с пином (теперь с типом .pin)
         let message = MessageModel(
             senderId: currentUserId,
             senderName: currentUserName,
-            imageURL: pin.imageURL
+            pin: pin
         )
         
         // Отправляем сообщение
@@ -251,7 +251,7 @@ class ShareToChatViewController: UIViewController {
                 // Обновляем последнее сообщение
                 FirestoreManager.shared.updateConversationLastMessage(
                     conversationId: conversation.id,
-                    lastMessage: "📷 \(self.pin.title)",
+                    lastMessage: "Shared: \(self.pin.title)",
                     senderId: self.currentUserId
                 )
                 

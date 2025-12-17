@@ -12,6 +12,7 @@ class StorageManager {
     
     private let savedPinsKey = "savedPins"
     private let createdPinsKey = "createdPins"
+    private let likedPinsKey = "likedPins"
     private let usernameKey = "username"
     private let isPrivateKey = "isPrivate"
     private let themeKey = "theme"
@@ -27,9 +28,9 @@ class StorageManager {
         do {
             let encoded = try JSONEncoder().encode(createdPins)
             UserDefaults.standard.set(encoded, forKey: createdPinsKey)
-            print("✅ Pin saved successfully. Total created pins: \(createdPins.count)")
+            print("Pin saved successfully. Total created pins: \(createdPins.count)")
         } catch {
-            print("❌ Error encoding pin: \(error)")
+            print("Error encoding pin: \(error)")
         }
     }
     
@@ -40,12 +41,29 @@ class StorageManager {
         
         do {
             let pins = try JSONDecoder().decode([PinModel].self, from: data)
-            print("✅ Loaded \(pins.count) created pins")
+            print("Loaded \(pins.count) created pins")
             return pins
         } catch {
-            print("❌ Error decoding pins: \(error)")
+            print("Error decoding pins: \(error)")
             return []
         }
+    }
+    
+    func deleteCreatedPin(_ pinId: String) {
+        var createdPins = getCreatedPins()
+        createdPins.removeAll { $0.id == pinId }
+        
+        do {
+            let encoded = try JSONEncoder().encode(createdPins)
+            UserDefaults.standard.set(encoded, forKey: createdPinsKey)
+            print("Pin deleted. Remaining pins: \(createdPins.count)")
+        } catch {
+            print("Error encoding pins: \(error)")
+        }
+    }
+    
+    func isCreatedPin(_ pinId: String) -> Bool {
+        return getCreatedPins().contains { $0.id == pinId }
     }
     
     func getAllUserPins() -> [PinModel] {
@@ -79,6 +97,51 @@ class StorageManager {
     
     func isPinSaved(_ pinId: String) -> Bool {
         return getSavedPins().contains(pinId)
+    }
+    
+    // MARK: - Liked Pins
+    private let likeCountsKey = "likeCounts"
+    
+    func toggleLike(_ pinId: String) {
+        var likedPins = getLikedPins()
+        let wasLiked = likedPins.contains(pinId)
+        
+        if wasLiked {
+            likedPins.removeAll { $0 == pinId }
+            decrementLikeCount(pinId)
+        } else {
+            likedPins.append(pinId)
+            incrementLikeCount(pinId)
+        }
+        UserDefaults.standard.set(likedPins, forKey: likedPinsKey)
+    }
+    
+    private func incrementLikeCount(_ pinId: String) {
+        var counts = getLikeCounts()
+        counts[pinId] = (counts[pinId] ?? 0) + 1
+        UserDefaults.standard.set(counts, forKey: likeCountsKey)
+    }
+    
+    private func decrementLikeCount(_ pinId: String) {
+        var counts = getLikeCounts()
+        counts[pinId] = max(0, (counts[pinId] ?? 0) - 1)
+        UserDefaults.standard.set(counts, forKey: likeCountsKey)
+    }
+    
+    func getLikeCounts() -> [String: Int] {
+        return UserDefaults.standard.dictionary(forKey: likeCountsKey) as? [String: Int] ?? [:]
+    }
+    
+    func getLikeCount(_ pinId: String) -> Int {
+        return getLikeCounts()[pinId] ?? 0
+    }
+    
+    func getLikedPins() -> [String] {
+        return UserDefaults.standard.stringArray(forKey: likedPinsKey) ?? []
+    }
+    
+    func isPinLiked(_ pinId: String) -> Bool {
+        return getLikedPins().contains(pinId)
     }
     
     // MARK: - User Settings

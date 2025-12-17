@@ -148,12 +148,12 @@ class CreateViewController: UIViewController {
         // Сохранение изображения
         let pinId = "created_\(UUID().uuidString)"
         guard let imagePath = ImageManager.shared.saveImage(image, withName: pinId) else {
-            print("❌ Failed to save image")
+            print("Failed to save image")
             showAlert(message: "Failed to save image")
             return
         }
         
-        print("✅ Image saved at: \(imagePath)")
+        print("Image saved at: \(imagePath)")
         
         // Создание PinModel
         let description = descriptionTextView.text.isEmpty ? nil : descriptionTextView.text
@@ -172,7 +172,7 @@ class CreateViewController: UIViewController {
             likes: 0
         )
         
-        print("✅ PinModel created: \(createdPin.title)")
+        print("PinModel created: \(createdPin.title)")
         
         // Сохранение пина в Firestore
         if let userId = FirebaseAuthManager.shared.currentUser?.uid {
