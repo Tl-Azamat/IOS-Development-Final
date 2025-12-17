@@ -1,107 +1,92 @@
-# Pinterest Clone - iOS Application
+# Pinterest Clone - iOS Application 📸
 
-**Полнофункциональный клон Pinterest с уникальной системой чатов** - iOS приложение, разработанное на Swift с использованием UIKit и Firebase. Проект включает не только основные функции Pinterest, но и **полноценный мессенджер** для общения между пользователями.
+
+**Полнофункциональный клон Pinterest с уникальной системой чатов.**
+
+Это iOS приложение разработано на Swift с использованием **UIKit (Programmatic UI)** и **Firebase**. Проект включает не только основные функции Pinterest (каскадная лента, сохранение пинов), но и **полноценный мессенджер** для общения между пользователями в реальном времени.
 
 ## 🎯 Основные возможности
 
-### 🔐 Authentication & User Management (Firebase)
-- **Login/Logout** - Вход и выход из системы через Firebase Authentication
-- **Sign Up** - Регистрация новых пользователей с валидацией
-- **Автоматический редирект** - Проверка авторизации при запуске приложения
-- **Сохранение сессии** - Пользователь остается авторизованным после перезапуска
+### 🔐 Аутентификация (Firebase Auth)
+- **Вход и Регистрация:** Безопасная система с email/паролем.
+- **Валидация данных:** Проверка полей в реальном времени.
+- **Управление сессией:** Автоматический вход при запуске (Auto-login).
+- **Безопасность:** Редирект на экран входа, если сессия истекла.
 
-### 📱 TabBar Navigation (4 основных вкладки)
-UITabBarController
-├── 🏠 Home - Лента пинов с Pinterest-style Waterfall Layout
-├── 💬 Messages - Полноценная система чатов с поиском пользователей
-├── ➕ Create - Создание и загрузка собственных пинов
-└── 👤 Profile - Личный профиль с настройками и сохраненными пинами
+### 🏠 Функционал Pinterest
+- **Waterfall Layout:** Кастомная каскадная раскладка ("водопад") как в оригинальном приложении.
+- **Лента пинов:** Загрузка контента (Unsplash API / Mock data).
+- **Создание пинов:** Загрузка собственных фото с заголовком и описанием.
+- **Интерактивность:** Лайки, сохранение в избранное, шеринг.
 
-### 📌 Core Pinterest Features
-- **Waterfall Layout** - Кастомная каскадная раскладка как в настоящем Pinterest
-- **Загрузка изображений** из Unsplash API (или локальные мок-данные)
-- **Сохранение пинов** в избранное с локальным и облачным хранением
-- **Создание пинов** - Загрузка собственных изображений с описанием
-- **Интерактивные действия** - Save, Like, Share для каждого пина
+### 💬 Уникальная фича: Чат в реальном времени
+Полноценный мессенджер на базе Firebase Firestore:
+- **Real-time:** Мгновенная доставка сообщений.
+- **Поиск людей:** Найти пользователя по Email или имени.
+- **Медиа:** Отправка фотографий прямо в чате.
+- **Статусы:** Время отправки и индикаторы непрочитанных сообщений.
+- **Список диалогов:** Сортировка по последнему сообщению.
 
-### 💬 Unique Feature: Real-Time Chat System
-- **Список диалогов** с непрочитанными сообщениями и временем
-- **Мессенджер в реальном времени** через Firebase Firestore
-- **Поиск пользователей** по email или username для начала диалога
-- **Отправка изображений** внутри чат
-- **Статусы прочтения** и время сообщений
-- **Push-уведомления** (архитектура подготовлена)
+### 🎨 Интерфейс (UI)
+- **Programmatic UI:** Весь интерфейс написан кодом без Storyboards.
+- **Компоненты:** Использование `UICollectionView`, `UITableView`, `UISegmentedControl`, `UISwitch` и других.
+- **Анимации:** Плавные переходы и интерактивные кнопки.
 
-### 🎨 UI Components (100% покрытие требований)
-- ✅ `UILabel` - Тексты, названия, описания, метки времени
-- ✅ `UIImageView` - Изображения пинов, аватары пользователей
-- ✅ `UIButton` - Все интерактивные кнопки с анимациями
-- ✅ `UITextField` - Поиск, ввод сообщений, формы ввода
-- ✅ `UITextView` - Многострочные описания при создании пинов
-- ✅ `UITableView` - Списки чатов и сообщений
-- ✅ `UICollectionView` - Лента пинов с кастомным layout
-- ✅ `UISegmentedControl` - Переключение между вкладками профиля
-- ✅ `UISwitch` - Настройки приватности аккаунта
-- ✅ `UISlider` - Настройки отображения контента (в профиле)
+---
 
-### 🏗️ Архитектура и качество кода
-- **Чистая архитектура MVC** с разделением ответственности
-- **Singleton managers** для Network, Storage, Firebase
-- **Programmatic UI** - Весь интерфейс создан кодом (без Storyboards)
-- **Auto Layout** - Адаптивный дизайн для всех размеров экрана
-- **Unit Tests** - Тестирование моделей и менеджеров
+## 🛠 Технологический стек
 
-## 📁 Структура проекта (реальная)
+### Core
+*   **Язык:** Swift 5.0+
+*   **Фреймворк:** UIKit
+*   **Верстка:** Auto Layout (Programmatically)
+*   **Архитектура:** MVC (Model-View-Controller)
+
+### Backend & Network
+*   **Firebase Auth:** Регистрация и авторизация.
+*   **Firebase Firestore:** База данных для чатов и пользователей.
+*   **URLSession:** Сетевые запросы.
+*   **Kingfisher:** Загрузка и кэширование изображений.
+
+### Patterns & Managers
+*   **Singleton Pattern:** `NetworkManager`, `StorageManager`, `AuthManager`.
+*   **Delegate Pattern:** Обработка событий UI и Layout.
+*   **Dependency Injection:** (В базовом виде для тестируемости).
+
+---
+
+## 📁 Структура проекта
+
+```text
 PinterestFinal/
-├── AppDelegate.swift # Конфигурация Firebase и жизненный цикл
-├── SceneDelegate.swift # Управление сценами и навигация
-├── ViewController.swift # Базовый контроллер (не используется)
-├── Info.plist # Конфигурация приложения
+├── AppDelegate.swift         # Конфигурация Firebase
+├── SceneDelegate.swift       # Навигация (Window/RootVC)
 │
-├── Auth/ # Аутентификация
-│ ├── FirebaseAuthManager.swift # Менеджер Firebase Auth
-│ └── LoginViewController.swift # Экран входа/регистрации
+├── Auth/                     # Модуль авторизации
+│   ├── FirebaseAuthManager.swift
+│   └── LoginViewController.swift
 │
-├── Database/ # Работа с Firebase Firestore
-│ ├── FirestoreManager.swift # Основной менеджер Firestore
-│ ├── ConversationModel.swift # Модель диалога
-│ ├── MessageModel.swift # Модель сообщения
-│ ├── UserModel.swift # Модель пользователя
-│ └── SearchedUser.swift # Модель для поиска пользователей
+├── Database/                 # Работа с Firestore (Chat)
+│   ├── FirestoreManager.swift
+│   ├── ConversationModel.swift
+│   ├── MessageModel.swift
+│   └── UserModel.swift
 │
-├── Network/ # Сетевая работа
-│ ├── NetworkManager.swift # Запросы к Unsplash API
-│ ├── PinModel.swift # Модель пина с Codable
-│ └── UnsplashResponse.swift # Модель ответа Unsplash
+├── Network/                  # Работа с API (Unsplash)
+│   ├── NetworkManager.swift
+│   └── PinModel.swift
 │
-├── Storage/ # Локальное хранилище
-│ ├── StorageManager.swift # Работа с UserDefaults
-│ └── ImageManager.swift # Управление локальными изображениями
+├── Layout/                   # UI Layouts
+│   └── WaterfallLayout.swift # Кастомная раскладка "Водопад"
 │
-├── Layout/ # Кастомные layout
-│ └── WaterfallLayout.swift # Pinterest-style каскадная раскладка
+├── Cells/                    # UI ячейки
+│   ├── PinCollectionViewCell.swift
+│   ├── ConversationTableViewCell.swift
+│   └── MessageTableViewCell.swift
 │
-├── Cells/ # Кастомные ячейки
-│ ├── PinCollectionViewCell.swift # Ячейка пина в коллекции
-│ ├── ConversationTableViewCell.swift # Ячейка диалога в списке
-│ └── MessageTableViewCell.swift # Ячейка сообщения в чате
-│
-├── ViewControllers/ # Контроллеры экранов
-│ ├── MainTabBarController.swift # Главный TabBar контроллер
-│ ├── HomeViewController.swift # Лента пинов
-│ ├── ChatViewController.swift # Экран чата (полноценный мессенджер)
-│ ├── ConversationsViewController.swift # Список диалогов
-│ └── ProfileViewController.swift # Профиль пользователя
-│
-└── Resources/ # Ресурсы приложения
-├── Assets.xcassets # Иконки и изображения
-├── LaunchScreen.storyboard # Экран загрузки
-└── Base.lproj/ # Локализация (если требуется)
-
-## 🚀 Быстрый старт
-
-### 1. Клонирование и открытие проекта
-```bash
-git clone <repository-url>
-cd IOS-Development-Final
-open PinterestFinal.xcodeproj
+└── ViewControllers/          # Экраны приложения
+    ├── MainTabBarController.swift
+    ├── HomeViewController.swift
+    ├── ChatViewController.swift
+    ├── ConversationsViewController.swift
+    └── ProfileViewController.swift
