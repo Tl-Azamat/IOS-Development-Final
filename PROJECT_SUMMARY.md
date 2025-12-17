@@ -1,6 +1,3 @@
-## 📋 3. PROJECT_SUMMARY.md
-
-```markdown
 # 📋 Сводка проекта Pinterest Clone 
 
 ## ✅ Фактически реализованные требования
