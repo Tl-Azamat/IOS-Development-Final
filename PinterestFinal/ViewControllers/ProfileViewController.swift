@@ -157,7 +157,6 @@ class ProfileViewController: UIViewController {
     
     private func setupUI() {
         view.backgroundColor = .systemBackground
-        title = ""
         
         navigationController?.navigationBar.prefersLargeTitles = false
         

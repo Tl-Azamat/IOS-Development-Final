@@ -44,6 +44,13 @@ class MainTabBarController: UITabBarController {
         
         tabBar.tintColor = .systemRed
         tabBar.backgroundColor = .systemBackground
+        
+        // Убедимся что title показывается
+        if let items = tabBar.items {
+            for item in items {
+                item.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: 0)
+            }
+        }
     }
 }
 
