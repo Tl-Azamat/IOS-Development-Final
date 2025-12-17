@@ -177,8 +177,31 @@ extension HomeViewController: UICollectionViewDelegate {
     
     private func sharePin(pinId: String) {
         guard let pin = pins.first(where: { $0.id == pinId }) else { return }
-        let activityVC = UIActivityViewController(activityItems: [pin.title, pin.imageURL], applicationActivities: nil)
-        present(activityVC, animated: true)
+        
+        let alertController = UIAlertController(title: "Share", message: nil, preferredStyle: .actionSheet)
+        
+        // Отправить в чат
+        alertController.addAction(UIAlertAction(title: "Send to Chat", style: .default) { [weak self] _ in
+            self?.showShareToChat(pin: pin)
+        })
+        
+        // Системный share
+        alertController.addAction(UIAlertAction(title: "Share via...", style: .default) { [weak self] _ in
+            let activityVC = UIActivityViewController(activityItems: [pin.title, pin.imageURL], applicationActivities: nil)
+            self?.present(activityVC, animated: true)
+        })
+        
+        alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        
+        present(alertController, animated: true)
+    }
+    
+    private func showShareToChat(pin: PinModel) {
+        let shareToChatVC = ShareToChatViewController()
+        shareToChatVC.pin = pin
+        shareToChatVC.delegate = self
+        let navController = UINavigationController(rootViewController: shareToChatVC)
+        present(navController, animated: true)
     }
     
     private func showPinDetail(pin: PinModel) {
@@ -195,6 +218,16 @@ extension HomeViewController: WaterfallLayoutDelegate {
         let width = (collectionView.bounds.width - 18) / 2 // 2 columns with padding
         let aspectRatio = CGFloat(pin.height) / CGFloat(pin.width)
         return width * aspectRatio + 80 // +80 for title and buttons
+    }
+}
+
+// MARK: - ShareToChatDelegate
+extension HomeViewController: ShareToChatDelegate {
+    func didShareToChat(conversation: ConversationModel) {
+        // Показываем уведомление об успешной отправке
+        let alert = UIAlertController(title: "Sent!", message: "Pin shared successfully", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 }
 

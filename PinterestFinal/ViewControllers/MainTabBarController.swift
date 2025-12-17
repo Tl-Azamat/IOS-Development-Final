@@ -30,17 +30,17 @@ class MainTabBarController: UITabBarController {
         let createNav = UINavigationController(rootViewController: createVC)
         createNav.tabBarItem = UITabBarItem(title: "Create", image: UIImage(systemName: "plus.circle.fill"), tag: 2)
         
-        // Notifications
-        let notificationsVC = NotificationsViewController()
-        let notificationsNav = UINavigationController(rootViewController: notificationsVC)
-        notificationsNav.tabBarItem = UITabBarItem(title: "Notifications", image: UIImage(systemName: "bell.fill"), tag: 3)
+        // Messages
+        let messagesVC = MessagesViewController()
+        let messagesNav = UINavigationController(rootViewController: messagesVC)
+        messagesNav.tabBarItem = UITabBarItem(title: "Messages", image: UIImage(systemName: "bubble.left.and.bubble.right.fill"), tag: 3)
         
         // Profile
         let profileVC = ProfileViewController()
         let profileNav = UINavigationController(rootViewController: profileVC)
         profileNav.tabBarItem = UITabBarItem(title: "Profile", image: UIImage(systemName: "person.fill"), tag: 4)
         
-        viewControllers = [homeNav, searchNav, createNav, notificationsNav, profileNav]
+        viewControllers = [homeNav, searchNav, createNav, messagesNav, profileNav]
         
         tabBar.tintColor = .systemRed
         tabBar.backgroundColor = .systemBackground

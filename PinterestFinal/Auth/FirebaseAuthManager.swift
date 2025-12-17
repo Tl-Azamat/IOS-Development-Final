@@ -37,6 +37,9 @@ class FirebaseAuthManager {
             // Сохраняем username
             StorageManager.shared.saveUsername(username)
             
+            // Сохраняем данные пользователя для поиска в сообщениях
+            FirestoreManager.shared.saveUserForSearch(userId: user.uid, username: username, email: email)
+            
             // Обновляем display name
             let changeRequest = user.createProfileChangeRequest()
             changeRequest.displayName = username
@@ -63,10 +66,14 @@ class FirebaseAuthManager {
                 return
             }
             
-            // Сохраняем username если есть
-            if let displayName = user.displayName {
-                StorageManager.shared.saveUsername(displayName)
-            }
+            // Получаем username - либо displayName, либо часть email до @
+            let username = user.displayName ?? email.components(separatedBy: "@").first ?? "User"
+            
+            // Сохраняем username
+            StorageManager.shared.saveUsername(username)
+            
+            // ВСЕГДА сохраняем/обновляем данные пользователя для поиска в сообщениях
+            FirestoreManager.shared.saveUserForSearch(userId: user.uid, username: username, email: email)
             
             completion(.success(user))
         }
