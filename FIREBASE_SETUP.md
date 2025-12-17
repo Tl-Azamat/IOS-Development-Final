@@ -26,60 +26,34 @@
 4. Нажмите **"Add Package"**
 5. Выберите версию: **"Up to Next Major Version"** с версией `10.0.0` или выше
 6. Выберите следующие продукты:
-   - ✅ **FirebaseAuth**
-   - ✅ **FirebaseCore**
-   - ✅ **FirebaseFirestore**
+   - ✅ **FirebaseAuth** (для аутентификации)
+   - ✅ **FirebaseCore** (основной модуль)
+   - ✅ **FirebaseFirestore** (для системы чатов и хранения данных)
 7. Убедитесь, что они добавлены в Target `PinterestFinal`
 8. Нажмите **"Add Package"**
 
-## Шаг 4: Проверка установки
+## Шаг 4: Настройка правил безопасности Firestore (ВАЖНО!)
 
-После установки проект должен компилироваться без ошибок. Firebase автоматически:
-- Инициализируется при запуске приложения
-- Управляет авторизацией пользователей
-- Сохраняет сессию пользователя
+Для работы системы чатов добавьте эти правила в Firestore Console:
 
-## Использование
-
-### Регистрация нового пользователя
-1. Откройте приложение
-2. Нажмите "Sign Up"
-3. Введите username, email и password
-4. Нажмите "Sign Up"
-
-### Вход в систему
-1. Нажмите "Log In"
-2. Введите email и password
-3. Нажмите "Log In"
-
-### Выход из системы
-1. Перейдите на вкладку "Profile"
-2. Нажмите "Log Out" в правом верхнем углу
-
-### База данных Firestore
-- **Созданные пины** сохраняются в `users/{userId}/createdPins`
-- **Сохраненные пины** сохраняются в `users/{userId}/savedPins`
-- Все данные привязаны к конкретному пользователю
-- Данные синхронизируются между устройствами
-
-## Важные замечания
-
-- ✅ Убедитесь, что `GoogleService-Info.plist` добавлен в проект
-- ✅ Проверьте, что Email/Password включен в Firebase Console
-- ✅ Bundle ID в Firebase должен совпадать с Bundle ID в Xcode
-- ✅ После первого запуска приложение покажет экран логина
-
-## Troubleshooting
-
-### Ошибка "FirebaseApp not configured"
-- Убедитесь, что `GoogleService-Info.plist` добавлен в проект
-- Проверьте, что `FirebaseApp.configure()` вызывается в `AppDelegate`
-
-### Ошибка "No such module 'FirebaseAuth'"
-- Убедитесь, что Firebase SDK установлен через SPM
-- Проверьте, что `FirebaseAuth` добавлен в Target
-
-### Пользователь не может зарегистрироваться
-- Проверьте, что Email/Password включен в Firebase Console
-- Убедитесь, что email валидный и password минимум 6 символов
-
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Правила для пользовательских данных
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Правила для чатов и сообщений
+    match /conversations/{conversationId} {
+      allow read, write: if request.auth != null && 
+        request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+      
+      // Подколлекция сообщений
+      match /messages/{messageId} {
+        allow read, write: if request.auth != null;
+      }
+    }
+  }
+}
